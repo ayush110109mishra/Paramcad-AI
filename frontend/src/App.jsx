@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./App.css";
+import CADViewer from "./CADViewer";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -7,6 +8,7 @@ function App() {
   const [diameter, setDiameter] = useState("25");
   const [length, setLength] = useState("200");
   const [result, setResult] = useState(null);
+  const [modelUrl, setModelUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,6 +17,7 @@ function App() {
     setLoading(true);
     setError("");
     setResult(null);
+    setModelUrl("");
 
     const diameterValue = Number(diameter);
     const lengthValue = Number(length);
@@ -44,21 +47,23 @@ function App() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        const detail = typeof data.detail === "string"
-          ? data.detail
-          : "The backend rejected the request.";
-        throw new Error(detail);
+        throw new Error(
+          typeof data.detail === "string"
+            ? data.detail
+            : "The backend rejected the request."
+        );
       }
 
       setResult(data);
+
+      // Timestamp prevents the browser from loading an older STL.
+      setModelUrl(`${API_BASE_URL}${data.files.stl}?t=${Date.now()}`);
     } catch (err) {
-      if (err instanceof TypeError) {
-        setError(
-          "Cannot reach the backend. Confirm FastAPI is running at http://127.0.0.1:8000, then refresh this page."
-        );
-      } else {
-        setError(err.message || "An unexpected error occurred.");
-      }
+      setError(
+        err instanceof TypeError
+          ? "Cannot reach backend. Check whether FastAPI is running."
+          : err.message || "An unexpected error occurred."
+      );
     } finally {
       setLoading(false);
     }
@@ -110,11 +115,13 @@ function App() {
         </section>
 
         <section className="preview-panel">
-          <h2>CAD Generation Results</h2>
+          <h2>3D CAD Preview</h2>
 
-          {!result && !error && (
+          {modelUrl ? (
+            <CADViewer modelUrl={modelUrl} />
+          ) : (
             <div className="placeholder">
-              Generated model information will appear here.
+              Your generated 3D model will appear here.
             </div>
           )}
 
@@ -138,5 +145,6 @@ function App() {
 }
 
 export default App;
+
 
 
